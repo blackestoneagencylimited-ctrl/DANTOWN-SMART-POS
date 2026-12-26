@@ -1,0 +1,43 @@
+:root {
+  --primary: #2E77AE;
+  --secondary: #0D2137;
+  --accent: #FF8E2B;
+  --background: #F9F9F9;
+  --surface: #FFFFFF;
+  --muted: #E0EAF5;
+  --text: #0D2137;
+  --border: #D8E1EA;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+  transition:
+    background-color .25s ease,
+    color .25s ease;
+}
+
+button {
+  transition: background-color .2s ease;
+}
+
+.primary-button {
+  background: var(--primary);
+  color: white;
+}
+
+.sidebar {
+  background: var(--secondary);
+}
+
+.accent-element {
+  color: var(--accent);
+}
+
+.surface {
+  background: var(--surface);
+}
+
+.muted-surface {
+  background: var(--muted);
+}
