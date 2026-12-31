@@ -1,16 +1,31 @@
 export const themes = {
   blueSpirit: {
-    name: "Blue Spirit",
+    name: "DANTOWN Energy",
     category: "Official",
     colors: {
-      primary: "#2E77AE",
-      secondary: "#0D2137",
-      accent: "#FF8E2B",
-      background: "#F9F9F9",
+      primary: "#1769FF",
+      secondary: "#101B35",
+      accent: "#FF8A00",
+      background: "#F4F7FB",
       surface: "#FFFFFF",
-      muted: "#E0EAF5",
-      text: "#0D2137",
-      border: "#D8E1EA"
+      muted: "#E8EEF7",
+      text: "#101B35",
+      border: "#D9E1ED"
+    }
+  },
+
+  midnightEnergy: {
+    name: "Midnight Energy",
+    category: "Official",
+    colors: {
+      primary: "#4C8DFF",
+      secondary: "#0B1428",
+      accent: "#FF9A24",
+      background: "#0B1220",
+      surface: "#111C2D",
+      muted: "#1B2A41",
+      text: "#E9F0FA",
+      border: "#2B3B54"
     }
   },
 

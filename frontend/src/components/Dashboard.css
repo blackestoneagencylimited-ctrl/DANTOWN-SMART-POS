@@ -1,0 +1,242 @@
+.live-dashboard {
+  display: grid;
+  gap: 18px;
+}
+
+.live-dashboard-heading,
+.dashboard-recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.live-dashboard-heading h2,
+.dashboard-recent-heading h3 {
+  margin: 0 0 5px;
+  color: var(--text, #0d2137);
+  font-size: 15px;
+}
+
+.live-dashboard-heading p,
+.dashboard-recent-heading p {
+  margin: 0;
+  color: #8996a5;
+  font-size: 11px;
+}
+
+.dashboard-refresh,
+.dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 9px 12px;
+  border: 1px solid var(--border, #d8e1ea);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text, #0d2137);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dashboard-refresh:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.dashboard-live-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dashboard-live-stat,
+.dashboard-recent {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border, #d8e1ea);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+
+.dashboard-live-stat > span {
+  color: #8291a3;
+  font-size: 11px;
+}
+
+.dashboard-live-stat > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 13px 0 7px;
+  color: var(--primary, #2e77ae);
+}
+
+.dashboard-live-stat strong {
+  color: var(--text, #0d2137);
+  font-size: 25px;
+  letter-spacing: -.5px;
+}
+
+.dashboard-live-stat small {
+  color: #8996a5;
+  font-size: 10px;
+}
+
+.dashboard-data-note {
+  padding: 12px 14px;
+  border: 1px solid #edd9b2;
+  border-radius: 9px;
+  background: #fffaf0;
+  color: #6e592d;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.dashboard-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #f2c7c7;
+  border-radius: 9px;
+  background: #fff7f7;
+  color: #8c3030;
+}
+
+.dashboard-error strong {
+  font-size: 12px;
+}
+
+.dashboard-error p {
+  margin: 5px 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-error span {
+  font-size: 10px;
+}
+
+.dashboard-recent-heading {
+  margin-bottom: 13px;
+}
+
+.dashboard-link {
+  color: var(--primary, #2e77ae);
+}
+
+.dashboard-empty {
+  min-height: 88px;
+  display: grid;
+  place-items: center;
+  color: #8996a5;
+  font-size: 12px;
+  text-align: center;
+}
+
+.dashboard-transaction-list {
+  display: grid;
+}
+
+.dashboard-transaction {
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border, #edf0f3);
+}
+
+.dashboard-transaction > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dashboard-transaction strong {
+  overflow-wrap: anywhere;
+  color: var(--text, #0d2137);
+  font-size: 11px;
+}
+
+.dashboard-transaction > div span,
+.dashboard-status {
+  color: #8996a5;
+  font-size: 10px;
+}
+
+.dashboard-status {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #edf2f7;
+  color: #4d6074;
+  text-transform: capitalize;
+}
+
+.dashboard-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dashboard-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--border, #d8e1ea);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--primary, #2e77ae);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dashboard-shortcuts button span {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text, #0d2137);
+}
+
+.dashboard-shortcuts strong {
+  font-size: 11px;
+}
+
+.dashboard-shortcuts small {
+  color: #8996a5;
+  font-size: 10px;
+}
+
+.dashboard-spin {
+  animation: dashboard-rotate 1s linear infinite;
+}
+
+@keyframes dashboard-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 650px) {
+  .live-dashboard-heading,
+  .dashboard-recent-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-live-stats,
+  .dashboard-shortcuts {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-transaction {
+    align-items: flex-start;
+  }
+}

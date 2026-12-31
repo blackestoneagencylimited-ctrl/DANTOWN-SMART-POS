@@ -16,16 +16,16 @@ import {
   Palette,
   Wallet,
   ClipboardList,
-  ArrowUpRight,
-  Clock3,
-  AlertTriangle,
   ScanBarcode,
-  LogOut
+  Eye
 } from "lucide-react";
 
 import { themes } from "./themes/themes";
 import { applyTheme, loadSavedTheme } from "./themes/applyThemes";
+import Dashboard from "./components/Dashboard";
+import ProductWorkspace from "./components/ProductWorkspace";
 import "./App.css";
+import OpeningScreen from "./components/opening.Screen";
 
 const navigation = [
   {
@@ -64,69 +64,7 @@ const navigation = [
   }
 ];
 
-const stats = [
-  {
-    label: "Today's Sales",
-    value: "KES 248,500",
-    change: "+12.8%",
-    icon: ShoppingCart,
-    color: "blue"
-  },
-  {
-    label: "Total Orders",
-    value: "186",
-    change: "+8.2%",
-    icon: ClipboardList,
-    color: "orange"
-  },
-  {
-    label: "Total Customers",
-    value: "1,284",
-    change: "+5.4%",
-    icon: Users,
-    color: "green"
-  },
-  {
-    label: "Low Stock Items",
-    value: "12",
-    change: "Needs attention",
-    icon: AlertTriangle,
-    color: "red"
-  }
-];
-
-const recentSales = [
-  {
-    id: "DT-2026-001",
-    customer: "James Mwangi",
-    date: "Today, 10:42 AM",
-    amount: "KES 24,500",
-    status: "Paid"
-  },
-  {
-    id: "DT-2026-002",
-    customer: "Grace Wanjiku",
-    date: "Today, 10:18 AM",
-    amount: "KES 18,200",
-    status: "Paid"
-  },
-  {
-    id: "DT-2026-003",
-    customer: "Peter Kamau",
-    date: "Today, 09:56 AM",
-    amount: "KES 42,000",
-    status: "Pending"
-  },
-  {
-    id: "DT-2026-004",
-    customer: "Mary Njeri",
-    date: "Today, 09:30 AM",
-    amount: "KES 12,800",
-    status: "Paid"
-  }
-];
-
-function App() {
+function Workspace() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [selectedTheme, setSelectedTheme] = useState(
     localStorage.getItem("dantown-theme") || "blueSpirit"
@@ -154,7 +92,7 @@ function App() {
           <div className="brand-icon">D</div>
           <div className="brand-text">
             <h2>DANTOWN</h2>
-            <span>SMART BUSINESS</span>
+            <span>ELECTRICAL KITALE</span>
           </div>
         </div>
 
@@ -201,10 +139,10 @@ function App() {
             </div>
           </div>
 
-          <button className="logout-button">
-            <LogOut size={18} />
-            Sign out
-          </button>
+          <div className="public-readonly-status">
+            <Eye size={16} />
+            <span>Public read-only mode</span>
+          </div>
         </div>
       </aside>
 
@@ -285,208 +223,49 @@ function App() {
             </button>
 
             <div className="user-profile">
-              <div className="avatar">AD</div>
+              <div className="avatar"><Eye size={16} /></div>
               <div className="user-info">
-                <strong>Administrator</strong>
-                <span>System Admin</span>
+                <strong>Public access</strong>
+                <span>Read-only mode</span>
               </div>
-              <ChevronDown size={16} />
             </div>
           </div>
         </header>
 
         <div className="page-content">
-
           <div className="welcome-section">
             <div>
               <p className="welcome-date">BUSINESS OVERVIEW</p>
               <h1>{activePage === "Dashboard"
-                ? "Welcome to Dantown Centre"
+                ? "DANTOWN ELECTRICAL KITALE"
                 : activePage}
               </h1>
               <p className="welcome-subtitle">
-                Manage your business operations from one intelligent workspace.
+                {activePage === "Dashboard"
+                  ? "BRINGING YOUR WORLD TO LIFE"
+                  : "DANTOWN ELECTRICAL KITALE · BRINGING YOUR WORLD TO LIFE"}
               </p>
             </div>
 
-            <button className="primary-button">
+            <button className="primary-button" onClick={() => setActivePage("Point of Sale")}>
               <Plus size={18} />
-              Create New
+              New Sale
             </button>
           </div>
 
           {activePage === "Dashboard" ? (
             <>
-              {/* STATISTICS */}
-              <section className="stats-grid">
-                {stats.map((stat) => {
-                  const Icon = stat.icon;
-
-                  return (
-                    <div className="stat-card" key={stat.label}>
-                      <div className="stat-top">
-                        <span>{stat.label}</span>
-                        <div className={`stat-icon ${stat.color}`}>
-                          <Icon size={20} />
-                        </div>
-                      </div>
-
-                      <h2>{stat.value}</h2>
-
-                      <div className="stat-bottom">
-                        <span className={stat.color === "red" ? "warning-text" : "positive-text"}>
-                          {stat.change}
-                        </span>
-                        <span>vs previous period</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
-
-              {/* QUICK ACTIONS */}
-              <section className="section-block">
-                <div className="section-heading">
-                  <div>
-                    <h2>Quick Actions</h2>
-                    <p>Access your most important business activities.</p>
-                  </div>
-                </div>
-
-                <div className="quick-actions">
-                  <button onClick={() => setActivePage("Point of Sale")}>
-                    <div className="action-icon blue">
-                      <ShoppingCart size={22} />
-                    </div>
-                    <strong>New Sale</strong>
-                    <span>Open POS register</span>
-                    <ArrowUpRight size={17} className="action-arrow" />
-                  </button>
-
-                  <button onClick={() => setActivePage("Quotations")}>
-                    <div className="action-icon orange">
-                      <FileText size={22} />
-                    </div>
-                    <strong>New Quotation</strong>
-                    <span>Create customer quote</span>
-                    <ArrowUpRight size={17} className="action-arrow" />
-                  </button>
-
-                  <button onClick={() => setActivePage("Products & Inventory")}>
-                    <div className="action-icon green">
-                      <Package size={22} />
-                    </div>
-                    <strong>Add Product</strong>
-                    <span>Manage catalogue</span>
-                    <ArrowUpRight size={17} className="action-arrow" />
-                  </button>
-
-                  <button onClick={() => setActivePage("Customers")}>
-                    <div className="action-icon purple">
-                      <Users size={22} />
-                    </div>
-                    <strong>Add Customer</strong>
-                    <span>Customer directory</span>
-                    <ArrowUpRight size={17} className="action-arrow" />
-                  </button>
-                </div>
-              </section>
-
-              {/* LOWER DASHBOARD */}
-              <section className="dashboard-bottom">
-
-                <div className="panel sales-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Recent Sales</h2>
-                      <p>Your latest sales transactions.</p>
-                    </div>
-                    <button className="text-button"
-                      onClick={() => setActivePage("Sales History")}>
-                      View all
-                    </button>
-                  </div>
-
-                  <div className="table-wrapper">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>ORDER ID</th>
-                          <th>CUSTOMER</th>
-                          <th>DATE</th>
-                          <th>AMOUNT</th>
-                          <th>STATUS</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {recentSales.map((sale) => (
-                          <tr key={sale.id}>
-                            <td className="order-id">{sale.id}</td>
-                            <td>{sale.customer}</td>
-                            <td>{sale.date}</td>
-                            <td className="amount">{sale.amount}</td>
-                            <td>
-                              <span className={`status ${sale.status.toLowerCase()}`}>
-                                {sale.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="panel attention-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Attention Required</h2>
-                      <p>Items that need your attention.</p>
-                    </div>
-                    <AlertTriangle size={19} />
-                  </div>
-
-                  <div className="attention-item">
-                    <div className="attention-symbol red">
-                      <Package size={19} />
-                    </div>
-                    <div>
-                      <strong>Low stock products</strong>
-                      <span>12 products need restocking</span>
-                    </div>
-                    <ArrowUpRight size={17} />
-                  </div>
-
-                  <div className="attention-item">
-                    <div className="attention-symbol orange">
-                      <Clock3 size={19} />
-                    </div>
-                    <div>
-                      <strong>Pending quotations</strong>
-                      <span>Review outstanding quotations</span>
-                    </div>
-                    <ArrowUpRight size={17} />
-                  </div>
-
-                  <div className="attention-item">
-                    <div className="attention-symbol blue">
-                      <Wallet size={19} />
-                    </div>
-                    <div>
-                      <strong>Pending payments</strong>
-                      <span>Review payment records</span>
-                    </div>
-                    <ArrowUpRight size={17} />
-                  </div>
-                </div>
-              </section>
+              <Dashboard onNavigate={setActivePage} />
 
               <footer className="dashboard-footer">
-                <span>© 2026 Dantown Smart POS. All rights reserved.</span>
+                <span>© {new Date().getFullYear()} Dantown Electrical Kitale. All rights reserved.</span>
                 <span>Business Management System</span>
               </footer>
             </>
+          ) : activePage === "Point of Sale" || activePage === "Products & Inventory" ? (
+            <ProductWorkspace
+              mode={activePage === "Point of Sale" ? "pos" : "catalogue"}
+            />
           ) : (
             <section className="module-placeholder">
               <div className="placeholder-icon">
@@ -494,8 +273,8 @@ function App() {
               </div>
               <h2>{activePage}</h2>
               <p>
-                This module is part of the Dantown development plan.
-                Its working features will be built and connected in upcoming stages.
+                This module is not connected to verified business data yet.
+                It will be enabled after its database schema and access permissions are reviewed.
               </p>
               <button className="primary-button"
                 onClick={() => setActivePage("Dashboard")}>
@@ -506,6 +285,16 @@ function App() {
         </div>
       </main>
     </div>
+  );
+}
+
+
+function App() {
+  return (
+    <>
+      <Workspace />
+      <OpeningScreen />
+    </>
   );
 }
 

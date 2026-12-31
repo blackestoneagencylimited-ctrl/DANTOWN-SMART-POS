@@ -183,6 +183,15 @@
   cursor: pointer;
 }
 
+.public-readonly-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px;
+  color: #aebfd0;
+  font-size: 10px;
+}
+
 /* MAIN CONTENT */
 
 .main-area {
