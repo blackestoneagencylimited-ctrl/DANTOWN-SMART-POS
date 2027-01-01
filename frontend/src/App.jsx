@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowUpRight, Bell, Boxes, Check, ChevronDown, LogOut, Menu, Package,
-  Palette, Plus, Search, ShoppingCart, X,
+  ArrowUpRight, Bell, Boxes, Check, ChevronDown, LogOut, Menu,
+  Palette, Plus, Search, ShoppingCart, SlidersHorizontal, X,
 } from 'lucide-react';
 import { themes } from './themes/themes';
 import { applyTheme, loadSavedTheme } from './themes/applyThemes';
@@ -9,12 +9,19 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import Dashboard from './components/Dashboard';
 import CreditCustomers from './components/CreditCustomers';
 import SupplierPurchaseHistory from './components/SupplierPurchaseHistory';
+import ProductCatalogue from './components/ProductCatalogue';
 import { hasAnyPermission, hasPermission } from './lib/supabaseAccess';
 import { fetchAllRows } from './lib/supabaseRows';
+import { aggregateInventoryRows } from './lib/productCatalogue';
 import { calculateHistoricalUnitCost, SUPPLIER_HISTORY_READ_PERMISSIONS } from './lib/supplierPurchaseHistory';
+import {
+  DEFAULT_UI_PREFERENCES,
+  normalizeUiPreferences,
+} from './lib/uiPreferences';
 import { businessNavigation, businessNavigationItems } from './businessNavigation';
 import './App.css';
 import './workspace.css';
+import './responsive.css';
 
 const money = (n) => `KES ${Number(n || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dateTime = (v) => v ? new Date(v).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -98,7 +105,13 @@ function App() {
     localStorage.getItem("dantown-theme") || "blueSpirit"
   );
   const [themeOpen, setThemeOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 900);
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [uiPreferences, setUiPreferences] = useState(() => ({
+    ...DEFAULT_UI_PREFERENCES,
+    sidebarOpen: window.innerWidth > 900,
+  }));
+  const [preferencesLoadedFor, setPreferencesLoadedFor] = useState("");
+  const sidebarOpen = uiPreferences.sidebarOpen;
   const [search, setSearch] = useState("");
   const [profile, setProfile] = useState(null);
   const [toast, setToast] = useState("");
@@ -106,6 +119,16 @@ function App() {
   const notify = useCallback((message) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 4000);
+  }, []);
+  const updateUIPreferences = useCallback((updates) => {
+    setUiPreferences((current) => ({ ...current, ...updates }));
+  }, []);
+  const setSidebarOpen = useCallback((next) => {
+    setUiPreferences((current) => ({
+      ...current,
+      sidebarOpen:
+        typeof next === "function" ? next(current.sidebarOpen) : next,
+    }));
   }, []);
 
   useEffect(() => {
@@ -136,6 +159,51 @@ function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return undefined;
+
+    let saved = null;
+    try {
+      const stored = localStorage.getItem(`dantown-pos-ui:v1:${userId}`);
+      saved = stored ? JSON.parse(stored) : null;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "browser storage error";
+      queueMicrotask(() =>
+        notify(`Saved layout preferences could not be read: ${message}`)
+      );
+    }
+
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setUiPreferences(
+        normalizeUiPreferences(saved, window.innerWidth > 900)
+      );
+      setPreferencesLoadedFor(userId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [session?.user?.id, notify]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId || preferencesLoadedFor !== userId) return;
+
+    try {
+      localStorage.setItem(
+        `dantown-pos-ui:v1:${userId}`,
+        JSON.stringify(uiPreferences)
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "browser storage error";
+      queueMicrotask(() =>
+        notify(`Layout preferences could not be saved: ${message}`)
+      );
+    }
+  }, [session?.user?.id, preferencesLoadedFor, uiPreferences, notify]);
 
   useEffect(() => {
     if (!session?.user) return undefined;
@@ -183,7 +251,7 @@ function App() {
       setExpandedNavGroups((current) => new Set([...current, item.groupId]));
     }
     if (window.innerWidth <= 700) setSidebarOpen(false);
-  }, []);
+  }, [setSidebarOpen]);
 
   const selectNavigationItem = (item) => {
     setActivePage(item.route);
@@ -223,7 +291,7 @@ function App() {
   };
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-table-density={uiPreferences.tableDensity}>
       <aside className={`sidebar ${sidebarOpen ? "" : "sidebar-closed"}`}>
         <div className="brand">
           <div className="brand-icon">D</div>
@@ -376,6 +444,46 @@ function App() {
                 </div>
               )}
             </div>
+            <div className="layout-preferences-wrapper">
+              <button
+                className="icon-button"
+                aria-label="Workspace layout preferences"
+                aria-expanded={preferencesOpen}
+                onClick={() => setPreferencesOpen((open) => !open)}
+                type="button"
+              >
+                <SlidersHorizontal size={18} />
+              </button>
+              {preferencesOpen && (
+                <div className="layout-preferences-menu">
+                  <h3>Workspace layout</h3>
+                  <label>
+                    Table density
+                    <select
+                      value={uiPreferences.tableDensity}
+                      onChange={(event) =>
+                        updateUIPreferences({ tableDensity: event.target.value })
+                      }
+                    >
+                      <option value="comfortable">Comfortable</option>
+                      <option value="compact">Compact</option>
+                    </select>
+                  </label>
+                  <label>
+                    Navigation panel
+                    <select
+                      value={sidebarOpen ? "expanded" : "collapsed"}
+                      onChange={(event) =>
+                        setSidebarOpen(event.target.value === "expanded")
+                      }
+                    >
+                      <option value="expanded">Expanded</option>
+                      <option value="collapsed">Collapsed</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+            </div>
             <button
               className="icon-button notification-button"
               title="Open notifications and approvals"
@@ -414,7 +522,13 @@ function App() {
           {activeRoute === "Dashboard" ? (
             <Dashboard onNavigate={navigateToRoute} onCountsChange={setNavCounts} />
           ) : activeRoute === "Point of Sale" ? (
-            <POS user={user} profile={profile} notify={notify} />
+            <POS
+              user={user}
+              profile={profile}
+              notify={notify}
+              preferences={uiPreferences}
+              onPreferencesChange={updateUIPreferences}
+            />
           ) : activeRoute === "Products & Inventory" ? (
             <Products search={search} notify={notify} />
           ) : ["Suppliers", "Supplier Profiles"].includes(activeRoute) ? (
@@ -446,18 +560,428 @@ function App() {
 
 function EmptyRow({cols,text}){return <tr><td colSpan={cols} className="empty-cell">{text}</td></tr>}
 
-function POS({user,profile,notify}) {
- const [products,setProducts]=useState([]);const [stock,setStock]=useState({});const [customers,setCustomers]=useState([]);const [cart,setCart]=useState([]);const [query,setQuery]=useState('');const [customer,setCustomer]=useState('');const [method,setMethod]=useState('CASH');const [paymentReference,setPaymentReference]=useState('');const [paymentVerified,setPaymentVerified]=useState(false);const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [orderNumber,setOrderNumber]=useState(makeOrderNo);
- useEffect(()=>{let active=true;const load=async()=>{try{const [p,inv]=await Promise.all([fetchAllRows(()=>supabase.from('products').select('id,name,sku,barcode,retail_price,promotional_price,vat_rate,minimum_selling_price,unit_of_measure').eq('is_active',true).eq('status','ACTIVE').order('name')),fetchAllRows(()=>supabase.from('inventory').select('product_id,quantity,reserved_quantity,warehouse_id'),1000)]);if(!active)return;setProducts(p);const map={};inv.forEach(x=>{map[x.product_id]=Math.max(map[x.product_id]||0,Number(x.quantity)-Number(x.reserved_quantity));});setStock(map);const {data,error}=await supabase.from('customers').select('id,name,phone').eq('status','ACTIVE').order('name').limit(500);if(!active)return;if(error)notify(`Customer list unavailable: ${error.message}`);setCustomers(data||[]);}catch(error){if(active)notify(error instanceof Error?error.message:'Could not load POS catalogue and stock.');}finally{if(active)setLoading(false);}};void load();return()=>{active=false;};},[notify]);
- const filtered=useMemo(()=>products.filter(p=>`${p.name} ${p.sku} ${p.barcode||''}`.toLowerCase().includes(query.toLowerCase())).slice(0,100),[products,query]);
- const add=(p)=>{if((stock[p.id]||0)<1){notify('No available stock for this product.');return;}setCart(old=>{const found=old.find(x=>x.id===p.id);if(found){if(found.qty+1>(stock[p.id]||0)){notify('Quantity exceeds available stock.');return old;}return old.map(x=>x.id===p.id?{...x,qty:x.qty+1}:x);}return [...old,{...p,qty:1,price:Number(p.promotional_price||p.retail_price)}];});};
- const subtotal=cart.reduce((s,x)=>s+x.qty*x.price,0);const vat=cart.reduce((s,x)=>s+x.qty*x.price*Number(x.vat_rate||0)/100,0);const total=subtotal+vat;
- async function checkout(){if(!cart.length||busy||loading)return;if(method!=='CASH'&&(!paymentVerified||!paymentReference.trim())){notify('Verify the payment and enter its reference before completing this sale.');return;}for(const item of cart){if(item.qty>(stock[item.id]||0)){notify(`Insufficient stock for ${item.name}`);return;}if(item.price<Number(item.minimum_selling_price||0)){notify(`Price below minimum for ${item.name}. Manager approval required.`);return;}}setBusy(true);try{const {data,error}=await supabase.rpc('complete_pos_sale_authorized',{sale_order_number:orderNumber,sale_customer_id:customer||null,sale_staff_user_id:user.id,sale_staff_name:profile?.full_name||user.email,sale_staff_role:'POS STAFF',sale_items:cart.map(x=>({product_id:x.id,quantity:x.qty,unit_price:Number(x.price.toFixed(2)),discount:0})),sale_payment_method:method,sale_payment_reference:paymentReference.trim()||null,sale_payment_manually_confirmed:method==='CASH'||paymentVerified,sale_mode:'PAID',sale_due_date:null,sale_deposit_amount:0});if(error)throw error;notify(`Sale ${data?.order_number||'completed'} saved successfully.`);setCart([]);setCustomer('');setPaymentReference('');setPaymentVerified(false);setOrderNumber(makeOrderNo());try{const inv=await fetchAllRows(()=>supabase.from('inventory').select('product_id,quantity,reserved_quantity'),1000);const map={};inv.forEach(x=>map[x.product_id]=Math.max(map[x.product_id]||0,Number(x.quantity)-Number(x.reserved_quantity)));setStock(map);}catch(error){notify(`Sale saved, but stock could not be refreshed: ${error instanceof Error?error.message:'unknown error'}`);}}catch(error){notify(error instanceof Error?error.message:'Could not complete the sale. Keep this cart and retry only after checking the sales ledger.');}finally{setBusy(false);}}
- return <div className="pos-layout"><section className="pos-catalog"><div className="module-toolbar"><div><h2>Product catalogue</h2><p>{products.length.toLocaleString()} active products · search by name, SKU or barcode</p></div><div className="pos-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){const term=query.trim().toLowerCase();const exact=products.find(p=>String(p.barcode||'').toLowerCase()===term||String(p.sku||'').toLowerCase()===term);if(exact){add(exact);setQuery('');}}}} placeholder="Scan barcode or search products…" autoFocus/></div></div><div className="pos-product-grid">{filtered.map(p=><button className="pos-product" key={p.id} onClick={()=>add(p)}><span className="product-glyph"><Package size={24}/></span><strong>{p.name}</strong><small>{p.sku}</small><div><b>{money(p.promotional_price||p.retail_price)}</b><span>{stock[p.id]??'—'} in stock</span></div></button>)}{!filtered.length&&<p className="empty-cell">{loading?'Loading catalogue…':'No matching active products.'}</p>}</div></section><aside className="cart-panel"><div className="cart-heading"><div><h2>Current Sale</h2><p>{cart.length} product lines</p></div><button className="icon-button" onClick={()=>setCart([])} title="Clear cart"><X size={18}/></button></div><label>Customer<select value={customer} onChange={e=>setCustomer(e.target.value)}><option value="">Walk-in customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}{c.phone?` · ${c.phone}`:''}</option>)}</select></label><div className="cart-lines">{cart.map(x=><div className="cart-line" key={x.id}><div className="cart-line-main"><strong>{x.name}</strong><small>{money(x.price)} each</small></div><div className="qty-control"><button onClick={()=>setCart(old=>old.map(y=>y.id===x.id?{...y,qty:y.qty-1}:y).filter(y=>y.qty>0))}>−</button><span>{x.qty}</span><button onClick={()=>setCart(old=>old.map(y=>y.id===x.id&&y.qty<(stock[y.id]||0)?{...y,qty:y.qty+1}:y))}>+</button></div><b>{money(x.qty*x.price)}</b></div>)}{!cart.length&&<div className="cart-empty"><ShoppingCart size={32}/><strong>Your cart is empty</strong><span>Select products to start a sale.</span></div>}</div><label>Payment method<select value={method} onChange={e=>{setMethod(e.target.value);setPaymentVerified(false);}}><option value="CASH">Cash</option><option value="MPESA">M-Pesa</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option></select></label>{method!=='CASH'&&<><label>Payment reference<input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="M-Pesa code / bank reference"/></label><label className="verify-payment"><input type="checkbox" checked={paymentVerified} onChange={e=>setPaymentVerified(e.target.checked)}/> I have independently verified that payment was received.</label></>}<div className="totals"><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>VAT (product rates)</span><b>{money(vat)}</b></div><div className="grand-total"><span>Total due</span><strong>{money(total)}</strong></div></div><button className="primary-button full" disabled={!cart.length||busy} onClick={checkout}>{busy?'Processing sale…':`Complete Sale · ${money(total)}`}</button><small className="checkout-note">Sale processing validates stock and records order, items, payment and inventory movements through the existing database transaction.</small></aside></div>;
+function POS({
+  user,
+  profile,
+  notify,
+  preferences,
+  onPreferencesChange,
+}) {
+  const [products, setProducts] = useState([]);
+  const [stockByProduct, setStockByProduct] = useState({});
+  const [categories, setCategories] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [customer, setCustomer] = useState("");
+  const [method, setMethod] = useState("CASH");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [paymentVerified, setPaymentVerified] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [orderNumber, setOrderNumber] = useState(makeOrderNo);
+
+  const loadInventory = useCallback(async () => {
+    const rows = await fetchAllRows(() =>
+      supabase
+        .from("inventory")
+        .select("product_id,quantity,reserved_quantity,reorder_level,warehouse_id")
+    );
+    return aggregateInventoryRows(rows);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [productRows, inventoryRows, categoryResult, customerResult] =
+          await Promise.all([
+            fetchAllRows(() =>
+              supabase
+                .from("products")
+                .select(
+                  "id,name,sku,barcode,retail_price,promotional_price,vat_rate,minimum_selling_price,unit_of_measure,category_id"
+                )
+                .eq("is_active", true)
+                .eq("status", "ACTIVE")
+                .order("name")
+            ),
+            loadInventory(),
+            supabase
+              .from("categories")
+              .select("id,name")
+              .eq("is_active", true)
+              .order("name"),
+            supabase
+              .from("customers")
+              .select("id,name,phone")
+              .eq("status", "ACTIVE")
+              .order("name")
+              .limit(500),
+          ]);
+        if (!active) return;
+        setProducts(productRows);
+        setStockByProduct(inventoryRows);
+        if (categoryResult.error) {
+          notify(`Product categories unavailable: ${categoryResult.error.message}`);
+        } else {
+          setCategories(categoryResult.data || []);
+        }
+        if (customerResult.error) {
+          notify(`Customer list unavailable: ${customerResult.error.message}`);
+        } else {
+          setCustomers(customerResult.data || []);
+        }
+
+      } catch (error) {
+        if (active) {
+          notify(
+            error instanceof Error
+              ? error.message
+              : "Could not load POS catalogue and stock."
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [loadInventory, notify]);
+
+  const loadRecentProductIds = useCallback(async () => {
+    const rows = await fetchAllRows(() =>
+      supabase
+        .from("products")
+        .select("id,created_at")
+        .eq("is_active", true)
+        .eq("status", "ACTIVE")
+        .order("created_at", { ascending: false })
+    );
+    return rows.map((row) => row.id);
+  }, []);
+
+  const loadProductImages = useCallback(async (productIds) => {
+    if (!productIds.length) return {};
+    const { data, error } = await supabase
+      .from("product_images")
+      .select("product_id,image_url,is_primary,sort_order")
+      .in("product_id", productIds)
+      .order("is_primary", { ascending: false })
+      .order("sort_order");
+    if (error) throw error;
+
+    const images = {};
+    (data || []).forEach((image) => {
+      if (image.image_url && !images[image.product_id]) {
+        images[image.product_id] = image.image_url;
+      }
+    });
+    return images;
+  }, []);
+
+  const add = useCallback(
+    (product) => {
+      const available = Number(stockByProduct[product.id]?.available || 0);
+      if (available < 1) {
+        notify("No available stock for this product.");
+        return;
+      }
+      setCart((current) => {
+        const found = current.find((item) => item.id === product.id);
+        if (found) {
+          if (found.qty + 1 > available) {
+            notify("Quantity exceeds available stock.");
+            return current;
+          }
+          return current.map((item) =>
+            item.id === product.id ? { ...item, qty: item.qty + 1 } : item
+          );
+        }
+        return [
+          ...current,
+          {
+            ...product,
+            qty: 1,
+            price: Number(
+              product.promotional_price ?? product.retail_price ?? 0
+            ),
+          },
+        ];
+      });
+    },
+    [notify, stockByProduct]
+  );
+
+  const subtotal = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
+  const vat = cart.reduce(
+    (sum, item) =>
+      sum + item.qty * item.price * Number(item.vat_rate || 0) / 100,
+    0
+  );
+  const total = subtotal + vat;
+  const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
+
+  async function checkout() {
+    if (!cart.length || busy || loading) return;
+    if (method !== "CASH" && (!paymentVerified || !paymentReference.trim())) {
+      notify("Verify the payment and enter its reference before completing this sale.");
+      return;
+    }
+    for (const item of cart) {
+      const available = Number(stockByProduct[item.id]?.available || 0);
+      if (item.qty > available) {
+        notify(`Insufficient available stock for ${item.name}.`);
+        return;
+      }
+      if (item.price < Number(item.minimum_selling_price || 0)) {
+        notify(`Price below minimum for ${item.name}. Manager approval required.`);
+        return;
+      }
+    }
+
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.rpc(
+        "complete_pos_sale_authorized",
+        {
+          sale_order_number: orderNumber,
+          sale_customer_id: customer || null,
+          sale_staff_user_id: user.id,
+          sale_staff_name: profile?.full_name || user.email,
+          sale_staff_role: "POS STAFF",
+          sale_items: cart.map((item) => ({
+            product_id: item.id,
+            quantity: item.qty,
+            unit_price: Number(item.price.toFixed(2)),
+            discount: 0,
+          })),
+          sale_payment_method: method,
+          sale_payment_reference: paymentReference.trim() || null,
+          sale_payment_manually_confirmed:
+            method === "CASH" || paymentVerified,
+          sale_mode: "PAID",
+          sale_due_date: null,
+          sale_deposit_amount: 0,
+        }
+      );
+      if (error) throw error;
+
+      notify(`Sale ${data?.order_number || "completed"} saved successfully.`);
+      setCart([]);
+      setCustomer("");
+      setPaymentReference("");
+      setPaymentVerified(false);
+      setOrderNumber(makeOrderNo());
+      try {
+        setStockByProduct(await loadInventory());
+      } catch (error) {
+        notify(
+          `Sale saved, but stock could not be refreshed: ${
+            error instanceof Error ? error.message : "inventory query failed"
+          }`
+        );
+      }
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Could not complete the sale. Keep this cart and check the sales ledger before retrying."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="pos-workspace">
+      <div className="pos-layout">
+        <section className="pos-catalog" aria-label="Live product catalogue">
+          <ProductCatalogue
+            products={products}
+            stockByProduct={stockByProduct}
+            categories={categories}
+            loading={loading}
+            preferences={preferences}
+            onPreferencesChange={onPreferencesChange}
+            onAdd={add}
+            formatMoney={money}
+            onLoadRecent={loadRecentProductIds}
+            onLoadImages={loadProductImages}
+            onError={notify}
+          />
+        </section>
+        <aside className="cart-panel" id="pos-cart-panel" aria-label="Current sale">
+          <div className="cart-heading">
+            <div>
+              <h2>Current Sale</h2>
+              <p>{itemCount} items · {cart.length} product lines</p>
+            </div>
+            <button
+              className="icon-button"
+              onClick={() => setCart([])}
+              title="Clear cart"
+              aria-label="Clear cart"
+              type="button"
+              disabled={busy || !cart.length}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <label>
+            Customer
+            <select
+              value={customer}
+              onChange={(event) => setCustomer(event.target.value)}
+            >
+              <option value="">Walk-in customer</option>
+              {customers.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}{item.phone ? ` · ${item.phone}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="cart-lines">
+            {cart.map((item) => (
+              <div className="cart-line" key={item.id}>
+                <div className="cart-line-main">
+                  <strong>{item.name}</strong>
+                  <small>{money(item.price)} each</small>
+                </div>
+                <div className="qty-control" aria-label={`${item.name} quantity`}>
+                  <button
+                    type="button"
+                    aria-label={`Remove one ${item.name}`}
+                    onClick={() =>
+                      setCart((current) =>
+                        current
+                          .map((row) =>
+                            row.id === item.id
+                              ? { ...row, qty: row.qty - 1 }
+                              : row
+                          )
+                          .filter((row) => row.qty > 0)
+                      )
+                    }
+                  >
+                    −
+                  </button>
+                  <span>{item.qty}</span>
+                  <button
+                    type="button"
+                    aria-label={`Add one ${item.name}`}
+                    onClick={() =>
+                      setCart((current) =>
+                        current.map((row) =>
+                          row.id === item.id &&
+                          row.qty < Number(stockByProduct[row.id]?.available || 0)
+                            ? { ...row, qty: row.qty + 1 }
+                            : row
+                        )
+                      )
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+                <b>{money(item.qty * item.price)}</b>
+              </div>
+            ))}
+            {!cart.length && (
+              <div className="cart-empty">
+                <ShoppingCart size={32} />
+                <strong>Your cart is empty</strong>
+                <span>Select products to start a sale.</span>
+              </div>
+            )}
+          </div>
+          <label>
+            Payment method
+            <select
+              value={method}
+              onChange={(event) => {
+                setMethod(event.target.value);
+                setPaymentVerified(false);
+              }}
+            >
+              <option value="CASH">Cash</option>
+              <option value="MPESA">M-Pesa</option>
+              <option value="CARD">Card</option>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+            </select>
+          </label>
+          {method !== "CASH" && (
+            <>
+              <label>
+                Payment reference
+                <input
+                  value={paymentReference}
+                  onChange={(event) => setPaymentReference(event.target.value)}
+                  placeholder="M-Pesa code / bank reference"
+                />
+              </label>
+              <label className="verify-payment">
+                <input
+                  type="checkbox"
+                  checked={paymentVerified}
+                  onChange={(event) =>
+                    setPaymentVerified(event.target.checked)
+                  }
+                />
+                I have independently verified that payment was received.
+              </label>
+            </>
+          )}
+          <div className="totals">
+            <div>
+              <span>Subtotal</span>
+              <b>{money(subtotal)}</b>
+            </div>
+            <div>
+              <span>VAT (product rates)</span>
+              <b>{money(vat)}</b>
+            </div>
+            <div className="grand-total">
+              <span>Total due</span>
+              <strong>{money(total)}</strong>
+            </div>
+          </div>
+          <button
+            className="primary-button full"
+            disabled={!cart.length || busy || loading}
+            onClick={checkout}
+            type="button"
+          >
+            {busy ? "Processing sale..." : `Complete Sale · ${money(total)}`}
+          </button>
+          <small className="checkout-note">
+            Sale processing validates stock and records order, items, payment,
+            and inventory movements through the existing database transaction.
+          </small>
+        </aside>
+      </div>
+      <button
+        className="pos-mobile-cart"
+        type="button"
+        onClick={() =>
+          document
+            .getElementById("pos-cart-panel")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }
+      >
+        <ShoppingCart size={18} aria-hidden="true" />
+        <span>View cart ({itemCount})</span>
+        <strong>{money(total)}</strong>
+      </button>
+    </div>
+  );
 }
 
 function Products({ search, notify }) {
   const [rows, setRows] = useState([]);
+  const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [historyByProduct, setHistoryByProduct] = useState({});
@@ -613,6 +1137,16 @@ function Products({ search, notify }) {
       .toLowerCase()
       .includes(search.toLowerCase())
   );
+  const productPageSize = 50;
+  const productPageCount = Math.max(
+    1,
+    Math.ceil(filtered.length / productPageSize)
+  );
+  const currentProductPage = Math.min(page, productPageCount);
+  const pageRows = filtered.slice(
+    (currentProductPage - 1) * productPageSize,
+    currentProductPage * productPageSize
+  );
   const selectedCostProduct = rows.find(
     (product) => product.id === selectedCostProductId
   );
@@ -754,7 +1288,7 @@ function Products({ search, notify }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((product) => (
+              {pageRows.map((product) => (
                 <tr key={product.id}>
                   <td>
                     <strong>{product.name}</strong>
@@ -809,6 +1343,39 @@ function Products({ search, notify }) {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="product-table-pagination">
+          <span>
+            {filtered.length
+              ? `Showing ${(currentProductPage - 1) * productPageSize + 1}-${Math.min(
+                  currentProductPage * productPageSize,
+                  filtered.length
+                )} of ${filtered.length}`
+              : "0 products"}
+          </span>
+          <div>
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={currentProductPage <= 1}
+            >
+              Previous
+            </button>
+            <span>
+              Page {currentProductPage} of {productPageCount}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setPage((current) =>
+                  Math.min(productPageCount, current + 1)
+                )
+              }
+              disabled={currentProductPage >= productPageCount}
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
       {selectedCostProduct && (
