@@ -1,0 +1,26 @@
+bindings:
+  - kind: component-mount
+    name: "App mounts SupplierPurchaseHistory for its menu entry and compact supplier-profile view"
+    source_loc: "frontend/src/App.jsx:925"
+    must_appear_in_target: true
+  - kind: permission-binding
+    name: "History and product labels require suppliers.read or products.read"
+    source_loc: "frontend/src/lib/supplierPurchaseHistory.js:1"
+    must_appear_in_target: true
+  - kind: database-client
+    name: "Authenticated Supabase JS client with paginated history reads"
+    source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:83"
+    must_appear_in_target: true
+  - kind: rpc-binding
+    name: "get_supplier_history_product_labels resolves only product labels"
+    source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:109"
+    must_appear_in_target: true
+runtime_config:
+  - name: VITE_SUPABASE_URL
+    source_loc: "frontend/src/lib/supabaseConfig.js:1"
+    purpose: "Supabase endpoint for history and label queries."
+    must_appear_in_target: true
+  - name: "supplier-history RLS and grants"
+    source_loc: "supabase/migrations/20270101115701_supplier_history_read_access.sql:1"
+    purpose: "Database permission policies and label RPC authorization."
+    must_appear_in_target: true

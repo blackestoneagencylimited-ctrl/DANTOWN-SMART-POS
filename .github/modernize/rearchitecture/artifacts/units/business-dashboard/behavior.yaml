@@ -1,0 +1,28 @@
+side_effects:
+  - source_loc: "frontend/src/components/Dashboard.jsx:46"
+    effect: "Reads dashboard summaries from authenticated Supabase tables; no dashboard business records are written."
+    must_preserve: true
+  - source_loc: "frontend/src/components/Dashboard.jsx:211"
+    effect: "Reports low-stock and pending-credit counts to the shell through onCountsChange."
+    must_preserve: true
+branches:
+  - source_loc: "frontend/src/components/Dashboard.jsx:46"
+    condition: "Unavailable or unauthorized source data is reported as unavailable rather than replaced with fabricated figures."
+    must_preserve: true
+  - source_loc: "frontend/src/components/Dashboard.jsx:201"
+    condition: "Dashboard navigation callbacks navigate to connected business workspaces."
+    must_preserve: true
+  - source_loc: "frontend/src/components/Dashboard.jsx:39"
+    condition: "Trend dates use the Nairobi business timezone; sales, payments, and top-product aggregations are based on the queried recent records, not a complete lifetime ledger."
+    must_preserve: true
+error_paths:
+  - source_loc: "frontend/src/components/Dashboard.jsx:46"
+    contract: "Supabase read failures are shown as dashboard errors/unavailable values; they must not be converted to zero-valued business facts."
+    must_preserve: true
+concurrency:
+  model: "Asynchronous concurrent Supabase reads, followed by deterministic local aggregation."
+  tx_boundary:
+    source_loc: "frontend/src/components/Dashboard.jsx:46"
+    must_preserve: true
+    description: "Read-only dashboard queries have no shared write transaction."
+  notes: "No real-time dashboard subscription is present; dashboard state is refreshed by the component's load/refresh flow."

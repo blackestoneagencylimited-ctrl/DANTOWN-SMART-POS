@@ -1,0 +1,26 @@
+bindings:
+  - kind: component-mount
+    name: "App conditionally mounts Dashboard for the Dashboard navigation state"
+    source_loc: "frontend/src/App.jsx:414"
+    must_appear_in_target: true
+  - kind: callback
+    name: "onNavigate returns dashboard shortcut navigation to the shell"
+    source_loc: "frontend/src/components/Dashboard.jsx:201"
+    must_appear_in_target: true
+  - kind: callback
+    name: "onCountsChange publishes low-stock and pending-approval badge counts"
+    source_loc: "frontend/src/components/Dashboard.jsx:211"
+    must_appear_in_target: true
+  - kind: database-client
+    name: "Authenticated Supabase JS client and paginated reads"
+    source_loc: "frontend/src/components/Dashboard.jsx:46"
+    must_appear_in_target: true
+runtime_config:
+  - name: VITE_SUPABASE_URL
+    source_loc: "frontend/src/lib/supabaseConfig.js:1"
+    purpose: "Supabase endpoint used for all dashboard queries."
+    must_appear_in_target: true
+  - name: "Nairobi business timezone"
+    source_loc: "frontend/src/components/Dashboard.jsx:39"
+    purpose: "Date grouping for dashboard sales trends."
+    must_appear_in_target: true

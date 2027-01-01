@@ -1,0 +1,60 @@
+flows:
+  - name: persisted-supabase-auth-session
+    medium: session
+    key: "Supabase Auth session"
+    writer:
+      unit: app-shell-workspaces
+      source_loc: "frontend/src/App.jsx:34"
+    reader:
+      unit: business-dashboard
+      source_loc: "frontend/src/components/Dashboard.jsx:46"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Sign in, reload the SPA, and confirm authenticated reads remain available to the mounted dashboard."
+    notes: "The client enables persistSession, autoRefreshToken, and session restoration; dashboard reads reuse the same client."
+
+  - name: dashboard-navigation-badges
+    medium: framework-context
+    key: "lowStock and pendingCreditApprovals counts"
+    writer:
+      unit: business-dashboard
+      source_loc: "frontend/src/components/Dashboard.jsx:215"
+    reader:
+      unit: app-shell-workspaces
+      source_loc: "frontend/src/App.jsx:415"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Load the dashboard and verify navigation badges use the counts returned by the current dashboard query."
+    notes: "Counts flow through the onCountsChange callback into App state; approval count is also shown in the top bar."
+
+  - name: credit-approval-request-records
+    medium: database
+    key: "public.credit_approval_requests"
+    writer:
+      unit: credit-customers
+      source_loc: "frontend/src/components/CreditCustomers.jsx:365"
+    reader:
+      unit: business-dashboard
+      source_loc: "frontend/src/components/Dashboard.jsx:91"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Submit an authorized test request in a safe test environment and confirm the dashboard pending count changes."
+    notes: "The frontend inserts requests and reads PENDING counts; live table/RLS definitions are not present in the repository."
+
+  - name: completed-sale-records
+    medium: database
+    key: "orders, order_items, payments, and inventory effects of complete_pos_sale_authorized"
+    writer:
+      unit: app-shell-workspaces
+      source_loc: "frontend/src/App.jsx:455"
+    reader:
+      unit: business-dashboard
+      source_loc: "frontend/src/components/Dashboard.jsx:60"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Use a safe test tenant and validate the RPC's order, item, payment, and inventory effects atomically."
+    notes: "The client calls one sale RPC; its function body and transaction guarantees are not checked in."

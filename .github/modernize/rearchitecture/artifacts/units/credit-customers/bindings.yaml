@@ -1,0 +1,26 @@
+bindings:
+  - kind: component-mount
+    name: "App mounts CreditCustomers for Credit Customers and Credit Approvals navigation"
+    source_loc: "frontend/src/App.jsx:414"
+    must_appear_in_target: true
+  - kind: permission-binding
+    name: "Manager review actions require customers.credit.approve"
+    source_loc: "frontend/src/components/CreditCustomers.jsx:396"
+    must_appear_in_target: true
+  - kind: realtime-subscription
+    name: "Supabase Realtime channel listens for credit_approval_requests updates"
+    source_loc: "frontend/src/components/CreditCustomers.jsx:157"
+    must_appear_in_target: true
+  - kind: database-client
+    name: "Authenticated Supabase JS client"
+    source_loc: "frontend/src/components/CreditCustomers.jsx:92"
+    must_appear_in_target: true
+runtime_config:
+  - name: "Supabase Realtime availability"
+    source_loc: "frontend/src/components/CreditCustomers.jsx:157"
+    purpose: "Approval-change refresh depends on Realtime publication and client connectivity."
+    must_appear_in_target: true
+  - name: VITE_SUPABASE_URL
+    source_loc: "frontend/src/lib/supabaseConfig.js:1"
+    purpose: "Supabase endpoint for credit data and review RPC."
+    must_appear_in_target: true

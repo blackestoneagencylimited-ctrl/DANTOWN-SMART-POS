@@ -1,0 +1,119 @@
+contracts:
+  - name: Supabase password sign-in and persisted session
+    unit: app-shell-workspaces
+    type: sdk
+    stability: must_preserve
+    source_loc: "frontend/src/App.jsx:34"
+    contract:
+      method: "supabase.auth.signInWithPassword"
+      path: "Supabase Auth SDK"
+      request: "{ email, password }"
+      response: "Supabase session; the app restores getSession() and listens to onAuthStateChange"
+      error: "Auth errors are rendered in the sign-in form or initial auth state"
+      auth: "Supabase Auth; browser client uses persisted sessions"
+    target_contract:
+      method: "Keep Supabase Auth password sign-in and persisted-session semantics."
+      notes: "The auth session is reused by the authenticated PostgREST/RPC client."
+    semantic_divergence: []
+
+  - name: POS sale completion RPC
+    unit: app-shell-workspaces
+    type: sql
+    stability: frozen
+    source_loc: "frontend/src/App.jsx:455"
+    contract:
+      method: "supabase.rpc"
+      path: "public.complete_pos_sale_authorized"
+      request: "Named arguments: sale_order_number, sale_customer_id, sale_staff_user_id, sale_staff_name, sale_staff_role, sale_items[{product_id, quantity, unit_price, discount}], sale_payment_method, sale_payment_reference, sale_payment_manually_confirmed, sale_mode, sale_due_date, sale_deposit_amount"
+      response: "The UI optionally displays data.order_number; other result fields are not consumed in source."
+      error: "RPC error is surfaced; cart is retained and checkout advises checking the sales ledger before retry."
+      auth: "Authenticated browser session; database-side authorization is not visible in the repository."
+    target_contract:
+      method: "Call the same public.complete_pos_sale_authorized RPC with the same named arguments."
+      notes: "Function body, response schema, stock locks, idempotency, and isolation must be verified from live SQL before changing write behavior."
+    semantic_divergence: []
+
+  - name: Credit approval review RPC
+    unit: credit-customers
+    type: sql
+    stability: frozen
+    source_loc: "frontend/src/components/CreditCustomers.jsx:396"
+    contract:
+      method: "supabase.rpc"
+      path: "public.review_customer_credit_request"
+      request: "{ target_request_id, approve_request, manager_note }"
+      response: "Success is inferred from absence of RPC error; no response fields are consumed."
+      error: "RPC error is shown to the user; permission is checked before presenting an enabled review action."
+      auth: "Permission code customers.credit.approve plus database-side function authorization."
+    target_contract:
+      method: "Keep the existing review_customer_credit_request argument names and call semantics."
+      notes: "Self-approval enforcement and reviewer/audit writes require the live function definition to verify."
+    semantic_divergence: []
+
+  - name: Permission lookup RPC
+    unit: global
+    type: sql
+    stability: must_preserve
+    source_loc: "frontend/src/lib/supabaseAccess.js:1"
+    contract:
+      method: "supabase.rpc"
+      path: "public.has_permission"
+      request: "{ permission_code: string }"
+      response: "boolean"
+      error: "Helper throws RPC errors; callers handle or display permission-check failures."
+      auth: "Authenticated session and database permission model."
+    target_contract:
+      method: "Preserve the has_permission RPC request name and boolean authorization result."
+      notes: "UI permission checks supplement but do not replace RLS or database function checks."
+    semantic_divergence: []
+
+  - name: Supplier history product labels RPC
+    unit: supplier-purchase-history
+    type: sql
+    stability: frozen
+    source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:109"
+    contract:
+      method: "supabase.rpc"
+      path: "public.get_supplier_history_product_labels(uuid[])"
+      request: "{ p_product_ids: uuid[] }"
+      response: "Rows with product_id, product_name, product_sku"
+      error: "RPC error is rendered as supplier-history load failure."
+      auth: "Authenticated user with suppliers.read or products.read, enforced in the checked-in SECURITY DEFINER function."
+    target_contract:
+      method: "Preserve the UUID-array request and product_id/product_name/product_sku response."
+      notes: "The migration exposes labels only, not unrestricted product rows."
+    semantic_divergence: []
+
+  - name: FastAPI root response
+    unit: fastapi-health
+    type: rest
+    stability: must_preserve
+    source_loc: "backend/app/main.py:21"
+    contract:
+      method: "GET"
+      path: "/"
+      request: "No request body"
+      response: "{ system: string, status: string, message: string }"
+      error: "No custom error contract is declared."
+      auth: "No authentication dependency is declared."
+    target_contract:
+      method: "GET / returns the existing JSON object fields."
+      notes: "No business or database operations are attached to this endpoint."
+    semantic_divergence: []
+
+  - name: FastAPI health response
+    unit: fastapi-health
+    type: rest
+    stability: must_preserve
+    source_loc: "backend/app/main.py:29"
+    contract:
+      method: "GET"
+      path: "/api/health"
+      request: "No request body"
+      response: "{ status: string }"
+      error: "No custom error contract is declared."
+      auth: "No authentication dependency is declared."
+    target_contract:
+      method: "GET /api/health returns { status: healthy }."
+      notes: "The endpoint is a static health response."
+    semantic_divergence: []

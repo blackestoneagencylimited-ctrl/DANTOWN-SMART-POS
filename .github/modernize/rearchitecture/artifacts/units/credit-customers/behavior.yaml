@@ -1,0 +1,40 @@
+side_effects:
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:92"
+    effect: "Reads customers, credit requests, orders, order items, and payments for credit summaries and statements."
+    must_preserve: true
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:157"
+    effect: "Subscribes to credit-approval request changes via Supabase Realtime and refreshes relevant state."
+    must_preserve: true
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:365"
+    effect: "Submits a credit request with customer, requested limit, terms, and reason; it does not directly approve the request."
+    must_preserve: true
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:396"
+    effect: "Invokes review_customer_credit_request for manager review."
+    must_preserve: true
+branches:
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:365"
+    condition: "Credit request submission validates customer/limit/terms and presents the resulting pending request."
+    must_preserve: true
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:396"
+    condition: "Review controls are exposed only when the current user has customers.credit.approve."
+    must_preserve: true
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:43"
+    condition: "The UI provides the implemented overview/request workflow and statement-oriented data; it does not implement every profile tab requested in earlier requirements."
+    must_preserve: true
+error_paths:
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:92"
+    contract: "Read errors are surfaced in the page; unavailable data is not treated as a successful zero-balance result."
+    must_preserve: true
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:365"
+    contract: "Request insert failures are shown; no approval is inferred from an insert."
+    must_preserve: true
+  - source_loc: "frontend/src/components/CreditCustomers.jsx:396"
+    contract: "Review RPC failures are shown and do not produce a success-shaped local approval."
+    must_preserve: true
+concurrency:
+  model: "Asynchronous Supabase reads/writes and a Realtime channel that triggers refresh."
+  tx_boundary:
+    source_loc: "frontend/src/components/CreditCustomers.jsx:396"
+    must_preserve: true
+    description: "Manager review is delegated to one database RPC; function transaction and audit semantics are not visible in checked-in SQL."
+  notes: "The UI permission check cannot establish self-review policy on its own; verify function-side rules in the live database."

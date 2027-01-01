@@ -1,0 +1,18 @@
+bindings:
+  - kind: framework-route
+    name: "FastAPI GET /"
+    source_loc: "backend/app/main.py:21"
+    must_appear_in_target: true
+  - kind: framework-route
+    name: "FastAPI GET /api/health"
+    source_loc: "backend/app/main.py:29"
+    must_appear_in_target: true
+  - kind: middleware
+    name: "CORSMiddleware permits localhost:5173 and 127.0.0.1:5173 only"
+    source_loc: "backend/app/main.py:13"
+    must_appear_in_target: true
+runtime_config:
+  - name: "CORS allowed origins"
+    source_loc: "backend/app/main.py:13"
+    purpose: "Local development frontend origins; production origin is not configured."
+    must_appear_in_target: true

@@ -1,0 +1,31 @@
+side_effects:
+  - source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:83"
+    effect: "Reads supplier purchase history and related items; the page does not mutate supplier, product, stock, order, or payment records."
+    must_preserve: true
+  - source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:109"
+    effect: "Requests product name/SKU labels through the supplier-history label RPC rather than exposing unrestricted product rows."
+    must_preserve: true
+branches:
+  - source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:46"
+    condition: "Optional supplierId scopes the list to one supplier; compact mode is used in a supplier profile."
+    must_preserve: true
+  - source_loc: "frontend/src/lib/supplierPurchaseHistory.js:1"
+    condition: "Historical unit cost is derived only when quantity and line total are both known and valid; missing or unclear quantities remain unknown."
+    must_preserve: true
+  - source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:83"
+    condition: "Written supplier name, original date, recorded total, source scan, and page/reference remain visible as source history."
+    must_preserve: true
+error_paths:
+  - source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:83"
+    contract: "History query or product-label RPC failures are shown as load errors, not an empty history."
+    must_preserve: true
+  - source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:46"
+    contract: "Insufficient read permission is not presented as a successful empty result."
+    must_preserve: true
+concurrency:
+  model: "Read-only asynchronous Supabase queries with local filtering and derived display values."
+  tx_boundary:
+    source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:83"
+    must_preserve: true
+    description: "No business transaction or database write is performed by this unit."
+  notes: "Historical evidence is distinct from live procurement and must not change stock or current product costs."

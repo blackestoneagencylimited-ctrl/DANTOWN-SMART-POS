@@ -1,0 +1,32 @@
+commit: false
+candidate_splits:
+  - candidate: "POS checkout workspace"
+    source_slice:
+      file: frontend/src/App.jsx
+      lines: [449, 458]
+    drivers: [separate-workflow, transaction-boundary, security-boundary]
+    rationale: "The till has a distinct fast checkout flow and a single financial RPC boundary; isolating it could reduce coupling to management navigation."
+  - candidate: "Product catalogue workspace"
+    source_slice:
+      file: frontend/src/App.jsx
+      lines: [459, 924]
+    drivers: [data-ownership, change-cadence, source-file-size]
+    rationale: "Product listing, draft creation, stock reads, and catalogue filters occupy a large contiguous inline component."
+  - candidate: "Supplier workspace"
+    source_slice:
+      file: frontend/src/App.jsx
+      lines: [925, 1277]
+    drivers: [data-ownership, permission-boundary, source-file-size]
+    rationale: "Supplier profile reads/creation and embedded history are a distinct procurement domain with permission-specific behavior."
+  - candidate: "Customer workspace"
+    source_slice:
+      file: frontend/src/App.jsx
+      lines: [1278, 1469]
+    drivers: [data-ownership, permission-boundary]
+    rationale: "Customer directory behavior is distinct from the separately implemented credit approval page."
+  - candidate: "Sales and purchase listing workspaces"
+    source_slice:
+      file: frontend/src/App.jsx
+      lines: [1470, 1753]
+    drivers: [data-ownership, change-cadence]
+    rationale: "Sales and purchase-order listings are separate operational domains currently colocated as inline views."

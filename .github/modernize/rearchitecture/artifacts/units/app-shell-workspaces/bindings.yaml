@@ -1,0 +1,30 @@
+bindings:
+  - kind: application-bootstrap
+    name: "React createRoot mounts App in the Vite document"
+    source_loc: "frontend/src/main.jsx:4"
+    must_appear_in_target: true
+  - kind: route-declaration
+    name: "activeRoute state and conditional page rendering; browser URL is not updated"
+    source_loc: "frontend/src/App.jsx:414"
+    must_appear_in_target: true
+  - kind: authentication
+    name: "Supabase getSession and onAuthStateChange protect the active business shell"
+    source_loc: "frontend/src/App.jsx:117"
+    must_appear_in_target: true
+  - kind: permission-binding
+    name: "Permission helper checks gate sensitive navigation and actions"
+    source_loc: "frontend/src/lib/supabaseAccess.js:1"
+    must_appear_in_target: true
+runtime_config:
+  - name: VITE_SUPABASE_URL
+    source_loc: "frontend/src/lib/supabaseConfig.js:1"
+    purpose: "Supabase project URL for the browser client."
+    must_appear_in_target: true
+  - name: VITE_SUPABASE_PUBLISHABLE_KEY
+    source_loc: "frontend/src/lib/supabaseConfig.js:1"
+    purpose: "Browser publishable/anon key; legacy anon-key configuration is also supported."
+    must_appear_in_target: true
+  - name: "PWA service-worker registration"
+    source_loc: "frontend/vite.config.js:9"
+    purpose: "Vite PWA plugin generates and registers an auto-updating service worker."
+    must_appear_in_target: true

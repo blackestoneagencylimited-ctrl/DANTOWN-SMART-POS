@@ -1,0 +1,55 @@
+side_effects:
+  - source_loc: "frontend/src/App.jsx:34"
+    effect: "Signs in with Supabase Auth using the submitted email and password."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:117"
+    effect: "Restores Supabase Auth session and subscribes to auth-state changes."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:144"
+    effect: "Loads the signed-in profile from Supabase."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:455"
+    effect: "Completes POS sale through one authorized Supabase RPC; the application does not directly write order, payment, or stock rows in this handler."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:459"
+    effect: "Creates draft products through an authenticated Supabase insert."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:925"
+    effect: "Reads and creates supplier profiles; embedded supplier purchase history is read-only."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:1278"
+    effect: "Reads and creates customers; credit facility eligibility is separate from ordinary customer creation."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:1470"
+    effect: "Reads sales and purchase-order records; no purchase-order creation/payment side effect is implemented here."
+    must_preserve: true
+branches:
+  - source_loc: "frontend/src/App.jsx:414"
+    condition: "activeRoute selects Dashboard, POS, Products, Suppliers, Customers, Credit Customers, Supplier Purchase History, Sales, Purchases, or a fallback."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:455"
+    condition: "POS requires valid cart lines, customer/payment details, and any required manually confirmed non-cash reference before invoking sale completion."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:455"
+    condition: "If sale RPC reports an error, keep the cart and advise checking the sales ledger before retrying."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:925"
+    condition: "Supplier actions and data visibility are permission-gated; missing supplier read access must not be presented as an empty successful result."
+    must_preserve: true
+error_paths:
+  - source_loc: "frontend/src/App.jsx:34"
+    contract: "Authentication restoration/sign-in failures are surfaced through the sign-in state rather than silently treating the user as authenticated."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:455"
+    contract: "Sale RPC failure is shown; no success receipt is fabricated and the cart remains available for reconciliation."
+    must_preserve: true
+  - source_loc: "frontend/src/App.jsx:925"
+    contract: "Supabase read/write failures are surfaced through page error state or notification."
+    must_preserve: true
+concurrency:
+  model: "Browser event loop with asynchronous Supabase requests and React state updates."
+  tx_boundary:
+    source_loc: "frontend/src/App.jsx:455"
+    must_preserve: true
+    description: "The client submits sale data through a single RPC call. Atomicity and locking are properties of the live SQL function and are not verifiable from checked-in source."
+  notes: "Do not replace the sale RPC with a sequence of browser-side writes without inspecting the live function and database transaction behavior."

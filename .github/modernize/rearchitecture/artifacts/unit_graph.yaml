@@ -1,0 +1,108 @@
+units:
+  - name: app-shell-workspaces
+    trigger: page
+    trigger_detail: "SPA root /; internal navigation selection renders Dashboard, POS, products, suppliers, customers, sales, purchases, and information pages without changing the URL."
+    source_anchors:
+      - path: frontend/src/main.jsx
+        line: 7
+      - path: frontend/src/App.jsx
+        line: 87
+      - path: frontend/src/businessNavigation.js
+    exported_signature:
+      - method: "App() -> React element"
+        source_loc: "frontend/src/App.jsx:87"
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: business-dashboard
+        via: "Dashboard component import and onNavigate/onCountsChange props"
+      - unit: credit-customers
+        via: "CreditCustomers component import"
+      - unit: supplier-purchase-history
+        via: "SupplierPurchaseHistory component import"
+    shared_refs:
+      - module: authenticated-supabase-client
+        used_fields: [supabase, isSupabaseConfigured]
+      - module: paginated-row-reader
+        used_fields: [fetchAllRows]
+      - module: permission-checks
+        used_fields: [hasPermission, hasAnyPermission]
+      - module: supplier-history-helpers
+        used_fields: [calculateHistoricalUnitCost, SUPPLIER_HISTORY_READ_PERMISSIONS]
+
+  - name: business-dashboard
+    trigger: page
+    trigger_detail: "Business Dashboard internal navigation item; mounted when activeRoute is Dashboard."
+    source_anchors:
+      - path: frontend/src/components/Dashboard.jsx
+        line: 201
+    exported_signature:
+      - method: "Dashboard({ onNavigate, onCountsChange })"
+        source_loc: "frontend/src/components/Dashboard.jsx:201"
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: authenticated-supabase-client
+        used_fields: [supabase]
+      - module: paginated-row-reader
+        used_fields: [fetchAllRows]
+
+  - name: credit-customers
+    trigger: page
+    trigger_detail: "Credit Customers and Credit Approvals internal navigation items."
+    source_anchors:
+      - path: frontend/src/components/CreditCustomers.jsx
+        line: 43
+    exported_signature:
+      - method: "CreditCustomers({ search, notify })"
+        source_loc: "frontend/src/components/CreditCustomers.jsx:43"
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: authenticated-supabase-client
+        used_fields: [supabase]
+      - module: paginated-row-reader
+        used_fields: [fetchAllRows]
+      - module: permission-checks
+        used_fields: [hasPermission]
+
+  - name: supplier-purchase-history
+    trigger: page
+    trigger_detail: "Supplier Purchase History internal navigation item or compact history in a supplier profile."
+    source_anchors:
+      - path: frontend/src/components/SupplierPurchaseHistory.jsx
+        line: 46
+    exported_signature:
+      - method: "SupplierPurchaseHistory({ search, supplierId, compact })"
+        source_loc: "frontend/src/components/SupplierPurchaseHistory.jsx:46"
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: authenticated-supabase-client
+        used_fields: [supabase]
+      - module: paginated-row-reader
+        used_fields: [fetchAllRows]
+      - module: permission-checks
+        used_fields: [hasAnyPermission]
+      - module: supplier-history-helpers
+        used_fields: [filterSupplierPurchaseHistory, flattenSupplierPurchaseHistory, SUPPLIER_HISTORY_READ_PERMISSIONS]
+
+  - name: fastapi-health
+    trigger: api
+    trigger_detail: "GET / and GET /api/health."
+    source_anchors:
+      - path: backend/app/main.py
+        line: 7
+    exported_signature:
+      - method: "GET /() -> {system, status, message}"
+        source_loc: "backend/app/main.py:21"
+        stability: must_preserve
+      - method: "GET /api/health() -> {status}"
+        source_loc: "backend/app/main.py:29"
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs: []

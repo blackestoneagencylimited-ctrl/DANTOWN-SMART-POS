@@ -1,0 +1,71 @@
+modules:
+  - name: authenticated-supabase-client
+    kind: config
+    source_loc: "frontend/src/supabase.js:1"
+    used_by_units:
+      - app-shell-workspaces
+      - business-dashboard
+      - credit-customers
+      - supplier-purchase-history
+    fields:
+      - name: supabase
+        type: "@supabase/supabase-js authenticated client"
+      - name: isSupabaseConfigured
+        type: "boolean configuration check exported by frontend/src/supabase.js"
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "The active app and standalone pages share one persisted-session client through the frontend/src/supabase.js re-export."
+
+  - name: paginated-row-reader
+    kind: utility
+    source_loc: "frontend/src/lib/supabaseRows.js:1"
+    used_by_units:
+      - app-shell-workspaces
+      - business-dashboard
+      - credit-customers
+      - supplier-purchase-history
+    fields:
+      - name: fetchAllRows
+        type: "(buildQuery, pageSize = 1000) -> Promise<Row[]>; throws Supabase query errors"
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "Shared PostgREST pagination prevents client-side row limits from silently truncating these reads."
+
+  - name: permission-checks
+    kind: utility
+    source_loc: "frontend/src/lib/supabaseAccess.js:1"
+    used_by_units:
+      - app-shell-workspaces
+      - credit-customers
+      - supplier-purchase-history
+    fields:
+      - name: hasPermission
+        type: "(supabase, permissionCode) -> Promise<boolean>"
+      - name: hasAnyPermission
+        type: "(supabase, permissionCodes) -> Promise<string[]>"
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "Calls the database has_permission RPC; this helper is not itself an authorization boundary."
+
+  - name: supplier-history-helpers
+    kind: utility
+    source_loc: "frontend/src/lib/supplierPurchaseHistory.js:1"
+    used_by_units:
+      - app-shell-workspaces
+      - supplier-purchase-history
+    fields:
+      - name: calculateHistoricalUnitCost
+        type: "(lineTotal, quantity) -> number | null"
+      - name: flattenSupplierPurchaseHistory
+        type: "(records) -> flattened history rows"
+      - name: filterSupplierPurchaseHistory
+        type: "(rows, filters) -> sorted filtered rows"
+      - name: SUPPLIER_HISTORY_READ_PERMISSIONS
+        type: "string[]"
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "Pure helpers preserve missing source values and never write stock or current product cost."

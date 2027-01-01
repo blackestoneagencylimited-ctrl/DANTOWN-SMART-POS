@@ -1,0 +1,19 @@
+side_effects: []
+branches:
+  - source_loc: "backend/app/main.py:21"
+    condition: "GET / returns a static service identity/status/message JSON object."
+    must_preserve: true
+  - source_loc: "backend/app/main.py:29"
+    condition: "GET /api/health returns a static healthy status object."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/app/main.py:7"
+    contract: "No application-specific exception handler or custom error response is declared."
+    must_preserve: true
+concurrency:
+  model: "FastAPI/ASGI request handling; routes are stateless and do not access a database."
+  tx_boundary:
+    source_loc: "backend/app/main.py:21"
+    must_preserve: true
+    description: "No database transaction."
+  notes: "The endpoints are health/identity responses only."
