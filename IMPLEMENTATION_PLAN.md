@@ -6,13 +6,17 @@ Upgrade the existing React/Vite application in place, preserving its current cat
 
 ## Verified baseline
 
-- `frontend/src/App.jsx` contains the application shell. Dashboard and catalogue/POS are the only connected pages; other navigation entries currently show a generic module message.
-- `frontend/src/components/Dashboard.jsx` and `ProductWorkspace.jsx` use public Supabase reads. The cart is local-only and checkout does not persist sales.
-- Supabase Auth UI/client code exists but is not mounted by the active application.
+- `frontend/src/App.jsx` now mounts the supplied authenticated integration shell. Dashboard, products, customers, suppliers, POS, sales history, and purchase-order read views are connected to Supabase; remaining navigation entries are informational, not completed workflows.
+- The POS checkout calls `complete_pos_sale_authorized`; no live sale or other data-writing workflow was tested in this task.
+- Supabase Auth uses persisted sessions and the existing publishable-key client. The browser session could read 2,653 active products and one customer, but no supplier rows were visible to that account. RLS may filter results, so empty lists do not prove the underlying tables are empty.
 - The root FastAPI service only exposes `/` and `/api/health`; its database/model/schema files are empty.
-- No SQL migration or schema export is present in the repository.
-- A zero-row request confirmed the named Supabase REST resources respond, but the publishable key cannot read the OpenAPI schema (401). No supplier/customer rows were fetched.
-- The theme picker is already implemented in `frontend/src/themes/`; retain it and add the requested brand palette and dark theme.
+- No SQL migration or schema export is present in the repository or supplied ZIP. The ZIP documentation claims that a customer INSERT policy and POS RPC were applied, but their definitions and grants were not available for independent verification.
+- The theme picker, DANTOWN brand palette, dark theme, and PWA configuration are retained.
+- The management shell now has 12 searchable, expandable business groups while
+  keeping the POS/Till as a separate shortcut. The dashboard reads verified
+  order, payment, inventory, customer, product, and credit-approval records;
+  profit, expenses, supplier payables, refunds, and stock valuation remain
+  unavailable until their source relations and access rules are verified.
 
 ## Implementation phases
 
@@ -23,7 +27,7 @@ Upgrade the existing React/Vite application in place, preserving its current cat
 3. Confirm how existing supplier/catalogue tables overlap before writing a migration; preserve records and never auto-merge duplicates.
 4. Agree on role-to-permission mapping and authorized visibility of supplier banking and customer data.
 
-**Gate:** no data-writing UI or migration until the existing schema and policies are reviewed.
+**Gate:** do not apply database migrations or test real write transactions until the existing schema, policies, and function definitions are reviewed. Frontend write controls in the supplied integration are not production-verified.
 
 ### Phase 1 — Brand, application shell, authentication, and permissions
 
@@ -70,9 +74,10 @@ For each module, test loading/error/empty/success states, input validation, perm
 
 ## Current execution scope
 
-The user selected **UI/branding improvements only** while the schema is unavailable. This batch may update visible branding and theme tokens; it must not write to Supabase, expose private records, introduce mock business figures, or claim supplier/purchasing functionality is complete.
+The supplied integration ZIP has been merged into the frontend while retaining the existing PWA and theme work. The searchable grouped sidebar and management dashboard are connected to the verified read sources listed above. Lint/build and authenticated read-only browser navigation were verified. No database migration was applied and no business records were written. Do not claim the remaining document, accounting, procurement, reporting, returns/refunds, or security workflows are complete.
 
 ## Current blockers
 
-- Schema-only DDL and RLS/Storage policy definitions are required to safely implement supplier writes, purchase orders, receiving, payments, and documents.
-- A working Supabase staff account and trusted role source are required before enforcing operational role access in the application.
+- The documented Supabase migrations are absent from the ZIP; provide the SQL and verify the live function/policy definitions before reapplying or relying on them.
+- Schema-only DDL, RLS/Storage policy definitions, and a trusted permission source are required before enabling supplier writes, banking data, purchase receiving, payments, documents, or role administration.
+- A safe authenticated staging account and explicit payment test data are required before end-to-end POS checkout testing.
