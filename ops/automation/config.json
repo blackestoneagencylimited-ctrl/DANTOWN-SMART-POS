@@ -1,0 +1,18 @@
+{
+  "monitor_interval_seconds": 300,
+  "backup_interval_hours": 24,
+  "health_checks": [
+    {
+      "name": "DANTOWN POS website",
+      "url": "https://dantowneletrical.vercel.app/",
+      "timeout_seconds": 12
+    }
+  ],
+  "backup": {
+    "backup_source": true,
+    "source_directory": ".",
+    "require_database_backup": true,
+    "retention_days": 14,
+    "database_timeout_seconds": 900
+  }
+}
